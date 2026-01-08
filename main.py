@@ -1,6 +1,8 @@
+"""Programme pour l'analyse des mots de la langue française"""
 #### Imports et définition des variables globales
 
 import random
+from collections import Counter
 
 FILENAME = "corpus.txt"
 ALPHABET = list("abcdefghijklmnopqrstuvwxyz")
@@ -33,8 +35,8 @@ def read_data(filename):
     >>> mots[166128]
     'gloire'
     """
-    
-    return None
+    with open(filename, 'r', encoding='utf-8') as f:
+        return [ligne.strip() for ligne in f]
 
 
 def ensemble_mots(filename):
@@ -56,8 +58,7 @@ def ensemble_mots(filename):
     >>> "glycosudrique" in mots
     False
     """
-    
-    return None
+    return set(read_data(filename))
 
 
 def mots_de_n_lettres(mots, n):
@@ -85,8 +86,7 @@ def mots_de_n_lettres(mots, n):
     >>> sorted(list(mots_de_n_lettres(mots,25)))
     ['anticonstitutionnellement', 'oto-rhino-laryngologistes']
     """
-    
-    return None
+    return {m for m in mots if len(m) == n}
 
 
 def mots_avec(mots, s):
@@ -111,10 +111,8 @@ def mots_avec(mots, s):
     ['black', 'blackboulèrent', 'cheikhs', 'cokéfierais', 'dock', 'dénickeliez']
     >>> sorted(list(mk))[999::122]
     ['képi', 'nickela', 'parkérisiez', 'semi-coke', 'stockais', 'week-end']
-    """
-    
-    return None
-
+    """ 
+    return {m for m in mots if s in m}
 
 def cherche1(mots, start, stop, n):
     """retourne le sous ensemble des mots de n lettres commençant par start et finissant par stop
@@ -137,9 +135,7 @@ def cherche1(mots, start, stop, n):
     >>> sorted(list(m_z))[4:7]
     ['zinguez', 'zippiez', 'zonerez']
     """
-    
-    return None
-
+    return {m for m in mots if len(m) == n and m.startswith(start) and m.endswith(stop)}
 
 def cherche2(mots, lstart, lmid, lstop, nmin, nmax):
     """effectue une recherche complexe dans un ensemble de mots
@@ -153,7 +149,7 @@ def cherche2(mots, lstart, lmid, lstop, nmin, nmax):
         nmax (int): nombre de lettres maximum
 
     Returns:
-        set: retourne le sous ensemble des mots commençant par une chaine présente dans lstart, contenant une chaine présente dans lmid et finissant par une chaine présente dans lstop, avec un nombre de lettres entre nmin et nmax
+        set: retourne le sous ensemble des mots commençant par une chaine présente dans lstart
 
     >>> mots = ensemble_mots(FILENAME)
     >>> mab17ez = cherche2(mots, 'a', 'b', 'z', 16, 16)
@@ -164,128 +160,68 @@ def cherche2(mots, lstart, lmid, lstop, nmin, nmax):
     >>> mab17ez
     {'alphabétisassiez'}
     """
-    
-    return None
+    resultat = set()
+    for m in mots:
+        if nmin <= len(m) <= nmax:
+            if any(m.startswith(s) for s in lstart):
+                if any(m.endswith(s) for s in lstop):
+                    for mid in lmid:
+                        if mid in m[1:-1]:
+                            resultat.add(m)
+                            break
+    return resultat
 
 
 def main():
-    pass
-    mots = read_data(FILENAME)
+    """notre programme principal"""
+    # Lecture des données
+    mots_liste = read_data(FILENAME)
+    print("Mots aux positions spécifiées:")
+    positions = [24499, 28281, 57305, 118091, 199316, 223435, 336455]
+    for pos in positions:
+        if pos < len(mots_liste):
+            print(f"Position {pos}: {mots_liste[pos]}")
+    # Ensemble des mots
     ens = ensemble_mots(FILENAME)
-    # print( [ mot for mot in ["chronophage", "procrastinateur", "dangerosité", "gratifiant"] if mot in ens ] )
-    # m17 = mots_de_n_lettres(ens, 17)
-    # print(len(m17))
-    # print( random.sample(list(m17), 10) )
-    # mk = mots_avec(ens, 'k')
-    # print(len(mk))
-    # print( random.sample(list(mk), 5) )
-    # moo = mots_avec(ens, 'oo')
-    # print(len(moo))
-    # print( random.sample(list(moo), 5) )
-    # mz14 = cherche1(ens, 'z', '', 14)
-    # print(mz14)
-    # m21z = cherche1(ens, '', 'z', 18)
-    # print(m21z)
-    # m_z = cherche1(mots, 'z', 'z', 7)
-    # print(m_z)
-    # mab17ez = mots_avec(cherche1(ens, 'sur', 'ons', 17), 'x')
-    # print(mab17ez)
-    # mab17ez = cherche2(mots, 'a', 'b', 'z', 16, 16)
-    # print(mab17ez)
+    print("\nPrésence des mots:")
+    test_mots = ["chronophage", "procrastinateur", "dangerosité", "gratifiant"]
+    for mot in test_mots:
+        print(f"{mot}: {'présent' if mot in ens else 'absent'}")
+    # Mots de 7 lettres
+    m7 = mots_de_n_lettres(ens, 7)
+    print(f"\nNombre de mots de 7 lettres: {len(m7)}")
+    print("Échantillon:", random.sample(list(m7), 5))
+    # Mots avec 'k'
+    mk = mots_avec(ens, 'k')
+    print(f"\nNombre de mots contenant 'k': {len(mk)}")
+    print("Échantillon:", random.sample(list(mk), 5))
+    # Mots avec 'oo'
+    moo = mots_avec(ens, 'oo')
+    print(f"\nNombre de mots contenant 'oo': {len(moo)}")
+    print("Échantillon:", random.sample(list(moo), 5))
+    # Recherche 1: 14 lettres commençant par 'z'
+    mz14 = cherche1(ens, 'z', '', 14)
+    print(f"\nMots de 14 lettres commençant par 'z': {mz14}")
+    # 18 lettres se terminant par 'z'
+    m18z = cherche1(ens, '', 'z', 18)
+    print(f"Mots de 18 lettres se terminant par 'z': {m18z}")
+    # 17 lettres commençant par 'sur', se terminant par 'ons' et contenant 'x'
+    msur17onsx = cherche1(ens, 'sur', 'ons', 17)
+    msur17onsx = mots_avec(msur17onsx, 'x')
+    print(f"Mots de 17 lettres commençant par 'sur', se terminant par 'ons' et contenant 'x': {msur17onsx}")
+    # Recherche 2: 8 à 12 lettres commençant par consonne, se terminant par voyelle
+    # Assuming lstop = VOYELLES
+    mcons_voy = cherche2(ens, CONSONNES, [], VOYELLES, 8, 12)
+    print(f"\nNombre de mots de 8 à 12 lettres commençant par consonne et se terminant par voyelle: {len(mcons_voy)}")
+    print("Échantillon:", random.sample(list(mcons_voy), min(5, len(mcons_voy))))
+    # Distribution des longueurs
+    longueurs = [len(mot) for mot in ens]
+    count_long = Counter(longueurs)
+    print("\nDistribution des longueurs de mots:")
+    for l in sorted(count_long):
+        print(f"Longueur {l}: {count_long[l]} mots")
 
 
 
 if __name__ == "__main__":
     main()
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-# def main():
-#     mots = liste_mots(FILENAME)
-    
-#     print( [ mots[i] for i in [24499, 28281, 57305, 118091, 199316, 223435, 336455] ])
-#     # ['bachi-bouzouks', 'bayadères', 'coloquintes', 'ectoplasmes', 'macchabées', 'oryctéropes', 'zouaves']
-    
-#     print([ mot for mot in ["chronophage", "procrastinateur", "dangerosité", "gratifiant"] if mot in mots ])
-#     # ['dangerosité', 'gratifiant']
-    
-#     m7 = mots_de_n_lettres(mots, 7)
-#     print(len(m7))
-#     # # 27945 mots de 7 lettres
-#     print( random.sample(list(m7), 5))
-
-#     mk = mots_avec(mots, 'k')
-#     print(len(mk))
-#     # # 1621 mots contenant un k
-#     print( random.sample(list(mk), 5))
-
-#     m7k = m7 & mk
-#     print(len(m7k))
-#     # 180 mots de 7 lettres contenant un k
-
-#     mw = mots_avec(mots, 'w')
-#     mkw = mk & mw
-#     print(len(mkw))
-#     # 32 mots contenant un k ET un w
-
-#     mz = mots_avec(mots, 'z')
-#     print(len(mz))
-#     # 35177 mots contenant un z
-
-#     m_z = { mot for mot in mz if mot.startswith('z')}
-#     print(len(m_z))    
-#     # 796 mots commençant par z
-
-#     mz_ = { mot for mot in mz if mot.endswith('z')}
-#     print(len(mz_))    
-#     # 33118 mots terminant par z
-
-#     mznt = mz - m_z - mz_
-#     print(len(mznt))
-#     # print()
-#     # # 1330 mots avec z en position non terminale
-
-#     print(m_z & mz_)
-
-#     print(mznt&mk)
-
-#     m_k = { mot for mot in mk if mot.startswith('k')}
-#     print(len(m_k))    
-#     # 491 mots commençant par k
-
-#     mk_ = { mot for mot in mk if mot.endswith('k')}
-#     print(len(mk_))    
-#     # 84 mots terminant par k
-
-#     mknt = mk - m_k - mk_
-#     print(len(mknt))
-#     # print()
-#     # 1052 mots avec k en position non terminale
-
-#     print(mknt&mz)
-
-
-# if __name__ == "__main__":
-#     main()
-    
-
-
-
